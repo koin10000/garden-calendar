@@ -2889,6 +2889,9 @@ const SEASONS = {
 let selectedCrops = new Set();
 let currentCategory = 'all';
 let currentView = 'alerts';
+let cropSearchQuery = '';
+let cropListExpanded = false;
+const CROP_PREVIEW_LIMIT = 5;
 
 // ===== Init =====
 function init() {
@@ -2912,12 +2915,21 @@ function init() {
   // Render crops
   renderCropGrid();
 
+  // Crop search
+  const cropSearchInput = document.getElementById('cropSearchInput');
+  cropSearchInput.addEventListener('input', (event) => {
+    cropSearchQuery = event.target.value.trim().toLocaleLowerCase('ko-KR');
+    cropListExpanded = false;
+    renderCropGrid();
+  });
+
   // Category tabs
   document.querySelectorAll('.cat-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       currentCategory = tab.dataset.cat;
+      cropListExpanded = false;
       renderCropGrid();
     });
   });
@@ -2947,16 +2959,44 @@ function updateThemeIcon(theme) {
 // ===== Render Crop Selection =====
 function renderCropGrid() {
   const grid = document.getElementById('cropGrid');
-  const crops = currentCategory === 'all'
+  const actions = document.getElementById('cropListActions');
+  let crops = currentCategory === 'all'
     ? CROP_DATA
     : CROP_DATA.filter(c => c.category === currentCategory);
 
-  grid.innerHTML = crops.map(crop => `
+  if (cropSearchQuery) {
+    crops = crops.filter(crop =>
+      crop.name.toLocaleLowerCase('ko-KR').includes(cropSearchQuery)
+    );
+  }
+
+  const visibleCrops = cropListExpanded
+    ? crops
+    : crops.slice(0, CROP_PREVIEW_LIMIT);
+
+  grid.innerHTML = visibleCrops.length > 0 ? visibleCrops.map(crop => `
     <div class="crop-chip ${selectedCrops.has(crop.id) ? 'selected' : ''}" data-crop="${crop.id}" role="button" tabindex="0">
       <span class="crop-chip-emoji">${crop.emoji}</span>
       <span class="crop-chip-name">${crop.name}</span>
     </div>
-  `).join('');
+  `).join('') : `
+    <div class="crop-grid-empty">검색 결과가 없습니다.</div>
+  `;
+
+  if (crops.length > CROP_PREVIEW_LIMIT) {
+    const hiddenCount = crops.length - CROP_PREVIEW_LIMIT;
+    actions.innerHTML = `
+      <button class="crop-more-btn" type="button" aria-expanded="${cropListExpanded}">
+        ${cropListExpanded ? '접기' : `더보기 (${hiddenCount}개)`}
+      </button>
+    `;
+    actions.querySelector('.crop-more-btn').addEventListener('click', () => {
+      cropListExpanded = !cropListExpanded;
+      renderCropGrid();
+    });
+  } else {
+    actions.innerHTML = '';
+  }
 
   grid.querySelectorAll('.crop-chip').forEach(chip => {
     const toggle = () => {
@@ -3387,21 +3427,24 @@ function printCropCard(cropId) {
   const card = document.querySelector(`.crop-mgmt-card[data-crop-id="${cropId}"]`);
   if (!card) return;
 
-  document.querySelectorAll('.crop-mgmt-card.print-target').forEach(item => {
-    item.classList.remove('print-target');
-  });
-  card.classList.add('print-target');
-  document.body.classList.add('printing-crop');
+  const previousPrintRoot = document.getElementById('cropPrintRoot');
+  if (previousPrintRoot) previousPrintRoot.remove();
+
+  const printRoot = document.createElement('div');
+  printRoot.id = 'cropPrintRoot';
+  const printableCard = card.cloneNode(true);
+  printableCard.querySelectorAll('.crop-print-btn').forEach(button => button.remove());
+  printRoot.appendChild(printableCard);
+  document.body.appendChild(printRoot);
 
   const cleanup = () => {
     document.body.classList.remove('printing-crop');
-    card.classList.remove('print-target');
-    window.removeEventListener('afterprint', cleanup);
+    printRoot.remove();
   };
 
-  window.addEventListener('afterprint', cleanup);
-  window.print();
-  window.setTimeout(cleanup, 1000);
+  document.body.classList.add('printing-crop');
+  window.addEventListener('afterprint', cleanup, { once: true });
+  window.requestAnimationFrame(() => window.print());
 }
 
 // Start
