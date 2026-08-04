@@ -167,7 +167,7 @@ input { font: inherit; color: inherit; }
   padding: var(--space-4) var(--space-6);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-4);
 }
 .logo {
@@ -199,7 +199,27 @@ input { font: inherit; color: inherit; }
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  margin-left: auto;
 }
+.add-crop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  margin-left: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--transition), color var(--transition);
+}
+.add-crop-btn:hover { background: var(--color-primary); color: var(--color-primary-text); }
+.add-crop-plus { font-size: 1.15rem; line-height: 1; }
 .current-week-display {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
@@ -367,6 +387,123 @@ input { font: inherit; color: inherit; }
   text-decoration: underline;
 }
 .crop-collapse-btn:hover { color: var(--color-primary); }
+
+/* ===== Add Crop Modal ===== */
+body.modal-open { overflow: hidden; }
+.crop-modal[hidden] { display: none; }
+.crop-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(20, 18, 12, 0.62);
+}
+.crop-modal-dialog {
+  width: min(100%, 620px);
+  max-height: calc(100dvh - var(--space-8));
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+.crop-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-divider);
+  background: var(--color-surface);
+}
+.crop-modal-title { font-size: var(--text-lg); font-weight: 700; }
+.crop-modal-close {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+}
+.crop-modal-close:hover { background: var(--color-surface-2); color: var(--color-text); }
+.crop-form { padding: var(--space-5); }
+.crop-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.crop-form-field { display: grid; gap: var(--space-2); min-width: 0; }
+.crop-form-field.full { grid-column: 1 / -1; }
+.crop-form-label { font-size: var(--text-sm); font-weight: 700; }
+.crop-form-label .optional { color: var(--color-text-faint); font-weight: 400; }
+.crop-form input,
+.crop-form select,
+.crop-form textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+.crop-form textarea { min-height: 96px; resize: vertical; }
+.crop-form input:focus,
+.crop-form select:focus,
+.crop-form textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+  outline: none;
+}
+.crop-form-help {
+  grid-column: 1 / -1;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.crop-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+.crop-form-cancel,
+.crop-form-submit {
+  min-height: 46px;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.crop-form-cancel { border: 1px solid var(--color-border); background: var(--color-surface); }
+.crop-form-submit { border: 1px solid var(--color-primary); background: var(--color-primary); color: var(--color-primary-text); }
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  z-index: 1100;
+  max-width: calc(100% - var(--space-8));
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-full, 9999px);
+  background: var(--color-text);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity var(--transition), transform var(--transition);
+}
+.app-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 .selection-summary {
   margin-top: var(--space-4);
@@ -745,6 +882,8 @@ input { font: inherit; color: inherit; }
   .logo-text p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .logo-text p { display: none; }
   .theme-toggle { width: 44px; height: 44px; }
+  .add-crop-btn { min-width: 44px; width: 44px; height: 44px; margin-left: var(--space-2); padding: 0; }
+  .add-crop-label { display: none; }
 
   .main-container { width: 100%; padding: var(--space-3); }
   .section-card {
@@ -819,6 +958,19 @@ input { font: inherit; color: inherit; }
   .mgmt-content,
   .checklist-text,
   .alert-desc { overflow-wrap: anywhere; }
+
+  .crop-modal { align-items: end; padding: 0; }
+  .crop-modal-dialog {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  .crop-modal-header,
+  .crop-form { padding: var(--space-4); }
+  .crop-form-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .crop-form-field.full,
+  .crop-form-help { grid-column: auto; }
+  .crop-form-actions { position: sticky; bottom: 0; padding-top: var(--space-3); background: var(--color-surface); }
 }
 
 @media (max-width: 360px) {
@@ -841,6 +993,10 @@ input { font: inherit; color: inherit; }
         <p>맞춤형 연간 작물 관리 가이드</p>
       </div>
     </div>
+    <button class="add-crop-btn" id="openCropModal" type="button" aria-haspopup="dialog" aria-controls="cropModal">
+      <span class="add-crop-plus" aria-hidden="true">＋</span>
+      <span class="add-crop-label">작물 추가</span>
+    </button>
     <div class="header-actions">
       <div class="current-week-display" id="currentWeekDisplay"></div>
       <button class="theme-toggle" data-theme-toggle aria-label="다크 모드 전환">
@@ -852,6 +1008,76 @@ input { font: inherit; color: inherit; }
     </div>
   </div>
 </header>
+
+<div class="crop-modal" id="cropModal" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle" hidden>
+  <div class="crop-modal-dialog">
+    <div class="crop-modal-header">
+      <h2 class="crop-modal-title" id="cropModalTitle">새 작물 추가</h2>
+      <button class="crop-modal-close" type="button" data-close-crop-modal aria-label="닫기">×</button>
+    </div>
+    <form class="crop-form" id="cropForm">
+      <div class="crop-form-grid">
+        <label class="crop-form-field">
+          <span class="crop-form-label">작물 이름</span>
+          <input name="name" type="text" maxlength="30" placeholder="예: 루꼴라" required />
+        </label>
+        <label class="crop-form-field">
+          <span class="crop-form-label">대표 이모지 <span class="optional">(선택)</span></span>
+          <input name="emoji" type="text" maxlength="8" placeholder="예: 🌿" />
+        </label>
+        <label class="crop-form-field">
+          <span class="crop-form-label">분류</span>
+          <select name="category" required>
+            <option value="leaf">잎채소</option>
+            <option value="fruit">열매채소</option>
+            <option value="root">뿌리채소</option>
+            <option value="herb">허브</option>
+            <option value="flower">일년생 꽃</option>
+            <option value="perennial">숙근·다년생</option>
+            <option value="bulb">구근식물</option>
+            <option value="shrub">관목·나무</option>
+          </select>
+        </label>
+        <label class="crop-form-field">
+          <span class="crop-form-label">심는 방법</span>
+          <select name="plantingType" required>
+            <option value="파종">파종</option>
+            <option value="모종 정식">모종 정식</option>
+            <option value="구근 식재">구근 식재</option>
+            <option value="묘목 식재">묘목 식재</option>
+          </select>
+        </label>
+        <label class="crop-form-field">
+          <span class="crop-form-label">심기 시작 월</span>
+          <select class="month-select" name="sowStartMonth" data-default="3" required></select>
+        </label>
+        <label class="crop-form-field">
+          <span class="crop-form-label">심기 종료 월</span>
+          <select class="month-select" name="sowEndMonth" data-default="4" required></select>
+        </label>
+        <label class="crop-form-field">
+          <span class="crop-form-label">수확·개화 시작 월</span>
+          <select class="month-select" name="harvestStartMonth" data-default="6" required></select>
+        </label>
+        <label class="crop-form-field">
+          <span class="crop-form-label">수확·개화 종료 월</span>
+          <select class="month-select" name="harvestEndMonth" data-default="8" required></select>
+        </label>
+        <label class="crop-form-field full">
+          <span class="crop-form-label">관리 메모 <span class="optional">(선택)</span></span>
+          <textarea name="careNotes" maxlength="500" placeholder="물주기, 비료, 병해충 등 기억할 관리 방법을 입력하세요."></textarea>
+        </label>
+        <p class="crop-form-help">추가한 작물은 이 브라우저에만 저장됩니다. 다른 기기와 자동으로 공유되지는 않습니다.</p>
+      </div>
+      <div class="crop-form-actions">
+        <button class="crop-form-cancel" type="button" data-close-crop-modal>취소</button>
+        <button class="crop-form-submit" type="submit">작물 저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
 
 <main class="main-container">
   <!-- Crop Selection -->

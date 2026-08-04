@@ -2892,6 +2892,199 @@ let currentView = 'alerts';
 let cropSearchQuery = '';
 const CROP_PREVIEW_LIMIT = 5;
 let visibleCropCount = CROP_PREVIEW_LIMIT;
+const CUSTOM_CROPS_STORAGE_KEY = 'garden-calendar-custom-crops-v1';
+let toastTimer = null;
+
+function sanitizeCustomText(value, maxLength = 500) {
+  return String(value || '')
+    .replace(/[<>&"'`]/g, '')
+    .trim()
+    .slice(0, maxLength);
+}
+
+function monthStartWeek(month) {
+  return (Number(month) - 1) * 4 + 1;
+}
+
+function monthEndWeek(month) {
+  return Number(month) === 12 ? 52 : Number(month) * 4;
+}
+
+function createCustomCrop(values) {
+  const name = sanitizeCustomText(values.name, 30);
+  const category = CATEGORIES[values.category] ? values.category : 'leaf';
+  const emoji = sanitizeCustomText(values.emoji, 8) || CATEGORIES[category].emoji;
+  const plantingType = sanitizeCustomText(values.plantingType, 30) || '파종';
+  const careNotes = sanitizeCustomText(values.careNotes, 500);
+  const sowingWeeks = [monthStartWeek(values.sowStartMonth), monthEndWeek(values.sowEndMonth)];
+  const finishWeeks = [monthStartWeek(values.harvestStartMonth), monthEndWeek(values.harvestEndMonth)];
+  const growthStartWeek = sowingWeeks[1] === 52 ? 1 : sowingWeeks[1] + 1;
+  const growthEndWeek = finishWeeks[0] === 1 ? 52 : finishWeeks[0] - 1;
+  const isFloweringCrop = ['flower', 'perennial', 'bulb', 'shrub'].includes(category);
+
+  const crop = {
+    id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    category,
+    emoji,
+    isCustom: true,
+    plantingType,
+    sowingWeeks,
+    phases: [
+      {
+        name: `${plantingType} 시기`,
+        weeks: sowingWeeks,
+        tasks: [{ type: 'sow', desc: `${name} ${plantingType} 및 초기 상태 확인`, freq: '1회' }]
+      },
+      {
+        name: '생육 관리',
+        weeks: [growthStartWeek, growthEndWeek],
+        tasks: [{
+          type: 'other',
+          desc: careNotes || '생육 상태를 살피고 토양 수분과 영양 상태를 필요에 따라 관리',
+          freq: '필요 시'
+        }]
+      },
+      {
+        name: isFloweringCrop ? '개화기' : '수확기',
+        weeks: finishWeeks,
+        tasks: [{
+          type: 'harvest',
+          desc: `${name} ${isFloweringCrop ? '개화 상태' : '수확 적기'} 확인`,
+          freq: '적기'
+        }]
+      }
+    ],
+    pests: [],
+    seasonal: {},
+    tips: careNotes || '사용자가 직접 추가한 작물입니다.'
+  };
+
+  if (isFloweringCrop) crop.bloomWeeks = finishWeeks;
+  else crop.harvestWeeks = finishWeeks;
+  return crop;
+}
+
+function loadCustomCrops() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CUSTOM_CROPS_STORAGE_KEY) || '[]');
+    if (!Array.isArray(saved)) return;
+    const validCrops = saved.filter(crop =>
+      crop &&
+      crop.isCustom === true &&
+      typeof crop.id === 'string' &&
+      typeof crop.name === 'string' &&
+      CATEGORIES[crop.category] &&
+      Array.isArray(crop.sowingWeeks) &&
+      Array.isArray(crop.phases) &&
+      Array.isArray(crop.pests)
+    );
+    const newCrops = validCrops.filter(crop => !CROP_DATA.some(existing => existing.id === crop.id));
+    CROP_DATA.unshift(...newCrops);
+  } catch (error) {
+    console.warn('저장된 사용자 작물을 불러오지 못했습니다.', error);
+  }
+}
+
+function saveCustomCrops() {
+  try {
+    const customCrops = CROP_DATA.filter(crop => crop.isCustom === true);
+    localStorage.setItem(CUSTOM_CROPS_STORAGE_KEY, JSON.stringify(customCrops));
+    return true;
+  } catch (error) {
+    console.warn('사용자 작물을 브라우저에 저장하지 못했습니다.', error);
+    return false;
+  }
+}
+
+function showToast(message) {
+  const toast = document.getElementById('appToast');
+  if (!toast) return;
+  window.clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.classList.add('show');
+  toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+function setupCustomCropForm() {
+  const modal = document.getElementById('cropModal');
+  const form = document.getElementById('cropForm');
+  const openButton = document.getElementById('openCropModal');
+  if (!modal || !form || !openButton) return;
+
+  form.querySelectorAll('.month-select').forEach(select => {
+    select.innerHTML = MONTHS.map((month, index) =>
+      `<option value="${index + 1}">${month}</option>`
+    ).join('');
+    select.value = select.dataset.default;
+  });
+  form.elements.name.addEventListener('input', () => {
+    form.elements.name.setCustomValidity('');
+  });
+
+  const closeModal = () => {
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+    openButton.focus();
+  };
+
+  const openModal = () => {
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    window.requestAnimationFrame(() => form.elements.name.focus());
+  };
+
+  openButton.addEventListener('click', openModal);
+  modal.querySelectorAll('[data-close-crop-modal]').forEach(button => {
+    button.addEventListener('click', closeModal);
+  });
+  modal.addEventListener('click', event => {
+    if (event.target === modal) closeModal();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const formData = new FormData(form);
+    const name = sanitizeCustomText(formData.get('name'), 30);
+    if (!name) return;
+
+    const duplicate = CROP_DATA.some(crop =>
+      crop.name.toLocaleLowerCase('ko-KR') === name.toLocaleLowerCase('ko-KR')
+    );
+    if (duplicate) {
+      form.elements.name.setCustomValidity('이미 등록된 작물입니다.');
+      form.elements.name.reportValidity();
+      return;
+    }
+    form.elements.name.setCustomValidity('');
+
+    const crop = createCustomCrop(Object.fromEntries(formData.entries()));
+    CROP_DATA.unshift(crop);
+    selectedCrops.add(crop.id);
+    const saved = saveCustomCrops();
+
+    currentCategory = 'all';
+    cropSearchQuery = '';
+    visibleCropCount = CROP_PREVIEW_LIMIT;
+    document.getElementById('cropSearchInput').value = '';
+    document.querySelectorAll('.cat-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.cat === 'all');
+    });
+    renderCropGrid();
+    updateSelectionSummary();
+    renderContent();
+
+    form.reset();
+    form.querySelectorAll('.month-select').forEach(select => {
+      select.value = select.dataset.default;
+    });
+    closeModal();
+    showToast(saved ? `${crop.emoji} ${crop.name} 작물을 추가했습니다.` : `${crop.name} 작물을 이번 화면에 추가했습니다.`);
+  });
+}
 
 // ===== Init =====
 function init() {
@@ -2911,6 +3104,10 @@ function init() {
   const startOfYear = new Date(now.getFullYear(), 0, 1);
   const weekNum = Math.ceil(((now - startOfYear) / 86400000 + startOfYear.getDay() + 1) / 7);
   document.getElementById('currentWeekDisplay').textContent = `${now.getMonth()+1}월 ${Math.ceil(now.getDate()/7)}주차 (주차 ${weekNum})`;
+
+  // User-added crops saved in this browser
+  loadCustomCrops();
+  setupCustomCropForm();
 
   // Render crops
   renderCropGrid();
