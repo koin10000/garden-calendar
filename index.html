@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="텃밭 작물과 꽃의 파종부터 수확까지 연간 주간 관리 캘린더 - 작물을 선택하면 맞춤형 관리 일정을 알림과 체크리스트로 제공합니다">
+<title>텃밭 관리 캘린더 - 맞춤형 연간 작물 관리 가이드</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='18' font-size='18'>🌱</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
+<style>
+/* ===== Design Tokens ===== */
+:root {
+  --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+  --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+  --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+  --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  --font-body: 'Pretendard', 'Noto Sans KR', sans-serif;
+}
+
+:root,
+[data-theme='light'] {
+  --color-bg: #f5f3ee;
+  --color-surface: #faf9f6;
+  --color-surface-2: #f0eee7;
+  --color-surface-offset: #eae6dc;
+  --color-divider: #d9d4c8;
+  --color-border: #c9c3b4;
+
+  --color-text: #2a2419;
+  --color-text-muted: #6b6557;
+  --color-text-faint: #a8a294;
+
+  --color-primary: #3a6b1f;
+  --color-primary-hover: #2d5618;
+  --color-primary-light: #e8f0e0;
+  --color-primary-text: #ffffff;
+
+  --color-accent: #c4862a;
+  --color-accent-light: #f5ebd8;
+
+  --color-water: #2d6a8e;
+  --color-water-light: #dceaf2;
+  --color-pest: #a13424;
+  --color-pest-light: #f2ddd9;
+  --color-fert: #7a5c1a;
+  --color-fert-light: #f0e8d4;
+  --color-prune: #6b2d8e;
+  --color-prune-light: #ede0f2;
+  --color-harvest: #b8651a;
+  --color-harvest-light: #f5e4d0;
+  --color-sow: #2d8e5c;
+  --color-sow-light: #d8f0e4;
+
+  --shadow-sm: 0 1px 3px rgba(42,36,25,0.08);
+  --shadow-md: 0 4px 12px rgba(42,36,25,0.10);
+  --shadow-lg: 0 12px 32px rgba(42,36,25,0.15);
+}
+
+[data-theme='dark'] {
+  --color-bg: #15140f;
+  --color-surface: #1d1c17;
+  --color-surface-2: #24221c;
+  --color-surface-offset: #2a2820;
+  --color-divider: #33301f;
+  --color-border: #3d3a2e;
+
+  --color-text: #e2dfd5;
+  --color-text-muted: #8a8576;
+  --color-text-faint: #5c5848;
+
+  --color-primary: #7cb342;
+  --color-primary-hover: #8fc555;
+  --color-primary-light: #1f2d14;
+  --color-primary-text: #15140f;
+
+  --color-accent: #d4a050;
+  --color-accent-light: #2a2418;
+
+  --color-water: #5da3cc;
+  --color-water-light: #16242e;
+  --color-pest: #d4604f;
+  --color-pest-light: #2e1814;
+  --color-fert: #c0a050;
+  --color-fert-light: #2a2418;
+  --color-prune: #b070d0;
+  --color-prune-light: #241a2e;
+  --color-harvest: #d49040;
+  --color-harvest-light: #2a2014;
+  --color-sow: #50c080;
+  --color-sow-light: #142a1e;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.5);
+}
+
+/* ===== Base ===== */
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--space-16);
+}
+body {
+  min-height: 100dvh;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+button { cursor: pointer; background: none; border: none; font: inherit; color: inherit; }
+input { font: inherit; color: inherit; }
+::selection { background: var(--color-primary); color: var(--color-primary-text); }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: var(--radius-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ===== Layout ===== */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+.logo-text h1 {
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.logo-text p {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.current-week-display {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid var(--color-border);
+}
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  transition: all var(--transition);
+}
+.theme-toggle:hover { background: var(--color-surface-2); }
+
+.main-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+/* ===== Crop Selection ===== */
+.section-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+.section-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+.section-subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-5);
+}
+
+.category-tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  flex-wrap: wrap;
+}
+.cat-tab {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full, 9999px);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.cat-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.cat-tab.active {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary);
+}
+
+.crop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+.crop-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: all var(--transition);
+  user-select: none;
+  min-height: 48px;
+}
+.crop-chip:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+.crop-chip.selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+.crop-chip-emoji { font-size: 1.3rem; }
+.crop-chip-name { font-size: var(--text-sm); font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+
+.selection-summary {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.selection-summary strong { color: var(--color-primary); }
+.clear-btn {
+  color: var(--color-pest);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  margin-left: var(--space-3);
+}
+
+/* ===== View Tabs ===== */
+.view-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-6);
+  border-bottom: 2px solid var(--color-border);
+  overflow-x: auto;
+}
+.view-tab {
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  transition: all var(--transition);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.view-tab:hover { color: var(--color-text); }
+.view-tab.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+.view-tab .badge {
+  font-size: 0.7rem;
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  padding: 1px 7px;
+  border-radius: var(--radius-full, 9999px);
+  font-weight: 700;
+}
+
+/* ===== Alert Cards (이번 주 알림) ===== */
+.alert-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.alert-card {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  border-left: 4px solid;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.alert-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.alert-card.water { border-left-color: var(--color-water); background: linear-gradient(90deg, var(--color-water-light), var(--color-surface) 60px); }
+.alert-card.pest { border-left-color: var(--color-pest); background: linear-gradient(90deg, var(--color-pest-light), var(--color-surface) 60px); }
+.alert-card.fert { border-left-color: var(--color-fert); background: linear-gradient(90deg, var(--color-fert-light), var(--color-surface) 60px); }
+.alert-card.prune { border-left-color: var(--color-prune); background: linear-gradient(90deg, var(--color-prune-light), var(--color-surface) 60px); }
+.alert-card.harvest { border-left-color: var(--color-harvest); background: linear-gradient(90deg, var(--color-harvest-light), var(--color-surface) 60px); }
+.alert-card.sow { border-left-color: var(--color-sow); background: linear-gradient(90deg, var(--color-sow-light), var(--color-surface) 60px); }
+.alert-card.other { border-left-color: var(--color-text-muted); }
+
+.alert-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-offset);
+}
+.alert-body { flex: 1; min-width: 0; }
+.alert-title {
+  font-size: var(--text-base);
+  font-weight: 700;
+  margin-bottom: var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.alert-crop-tag {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full, 9999px);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+.alert-type-tag {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full, 9999px);
+}
+.alert-type-tag.water { background: var(--color-water-light); color: var(--color-water); }
+.alert-type-tag.pest { background: var(--color-pest-light); color: var(--color-pest); }
+.alert-type-tag.fert { background: var(--color-fert-light); color: var(--color-fert); }
+.alert-type-tag.prune { background: var(--color-prune-light); color: var(--color-prune); }
+.alert-type-tag.harvest { background: var(--color-harvest-light); color: var(--color-harvest); }
+.alert-type-tag.sow { background: var(--color-sow-light); color: var(--color-sow); }
+.alert-type-tag.other { background: var(--color-surface-offset); color: var(--color-text-muted); }
+.alert-desc { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.5; }
+.alert-time { font-size: var(--text-xs); color: var(--color-text-faint); margin-top: var(--space-1); }
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-12) var(--space-6);
+  color: var(--color-text-muted);
+}
+.empty-state-icon { font-size: 3rem; margin-bottom: var(--space-4); }
+.empty-state-title { font-size: var(--text-lg); font-weight: 700; margin-bottom: var(--space-2); }
+.empty-state-desc { font-size: var(--text-sm); }
+
+/* ===== Weekly Calendar ===== */
+.calendar-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  flex-wrap: wrap;
+}
+.cal-season-filter {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.season-btn {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  transition: all var(--transition);
+}
+.season-btn:hover { border-color: var(--color-primary); }
+.season-btn.active { background: var(--color-primary); color: var(--color-primary-text); border-color: var(--color-primary); }
+
+.calendar-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.calendar-table {
+  min-width: 700px;
+}
+.cal-row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  border-bottom: 1px solid var(--color-divider);
+  transition: background var(--transition);
+}
+.cal-row:last-child { border-bottom: none; }
+.cal-row:hover { background: var(--color-surface-2); }
+.cal-row.current-week { background: var(--color-primary-light); }
+.cal-row.current-week .cal-week-label { font-weight: 700; color: var(--color-primary); }
+
+.cal-week-label {
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border-right: 1px solid var(--color-divider);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.cal-week-num { font-size: var(--text-base); }
+.cal-week-month { font-size: var(--text-xs); color: var(--color-text-faint); }
+.cal-week-tasks {
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.cal-task-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full, 9999px);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.cal-task-chip .crop-emoji { font-size: 0.9rem; }
+.cal-task-chip.water { background: var(--color-water-light); border-color: var(--color-water); color: var(--color-water); }
+.cal-task-chip.pest { background: var(--color-pest-light); border-color: var(--color-pest); color: var(--color-pest); }
+.cal-task-chip.fert { background: var(--color-fert-light); border-color: var(--color-fert); color: var(--color-fert); }
+.cal-task-chip.prune { background: var(--color-prune-light); border-color: var(--color-prune); color: var(--color-prune); }
+.cal-task-chip.harvest { background: var(--color-harvest-light); border-color: var(--color-harvest); color: var(--color-harvest); }
+.cal-task-chip.sow { background: var(--color-sow-light); border-color: var(--color-sow); color: var(--color-sow); }
+.cal-task-chip.other { background: var(--color-surface-offset); border-color: var(--color-border); color: var(--color-text-muted); }
+
+.no-tasks { font-size: var(--text-xs); color: var(--color-text-faint); font-style: italic; }
+
+/* ===== Seasonal Checklist ===== */
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-5);
+}
+.season-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.season-header {
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-primary-text);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.season-header.spring { background: linear-gradient(135deg, #5cb85c, #3a8e3a); }
+.season-header.summer { background: linear-gradient(135deg, #e8a838, #c4862a); }
+.season-header.autumn { background: linear-gradient(135deg, #c4622a, #a04a1a); }
+.season-header.winter { background: linear-gradient(135deg, #5a8ab5, #3a6a95); }
+.season-emoji { font-size: 1.5rem; }
+
+.checklist {
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}
+.checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.checklist-item:last-child { border-bottom: none; }
+.checklist-checkbox {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.checklist-text {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  flex: 1;
+}
+.checklist-text .task-type {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  margin-right: var(--space-2);
+  white-space: nowrap;
+}
+.checklist-text .task-type.water { background: var(--color-water-light); color: var(--color-water); }
+.checklist-text .task-type.pest { background: var(--color-pest-light); color: var(--color-pest); }
+.checklist-text .task-type.fert { background: var(--color-fert-light); color: var(--color-fert); }
+.checklist-text .task-type.prune { background: var(--color-prune-light); color: var(--color-prune); }
+.checklist-text .task-type.harvest { background: var(--color-harvest-light); color: var(--color-harvest); }
+.checklist-text .task-type.sow { background: var(--color-sow-light); color: var(--color-sow); }
+.checklist-text .task-type.other { background: var(--color-surface-offset); color: var(--color-text-muted); }
+.checklist-crop-tag {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-left: var(--space-2);
+}
+.checklist-item.checked .checklist-text { text-decoration: line-through; color: var(--color-text-faint); }
+
+/* ===== Crop Management Table ===== */
+.crop-mgmt-grid {
+  display: grid;
+  gap: var(--space-5);
+}
+.crop-mgmt-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.crop-mgmt-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-primary-light);
+  border-bottom: 1px solid var(--color-border);
+}
+.crop-mgmt-emoji { font-size: 1.8rem; }
+.crop-mgmt-name { font-size: var(--text-lg); font-weight: 700; }
+.crop-mgmt-cat { font-size: var(--text-xs); color: var(--color-primary); font-weight: 600; }
+.crop-mgmt-title { min-width: 0; }
+.crop-print-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  margin-left: auto;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--transition), color var(--transition);
+}
+.crop-print-btn:hover { background: var(--color-primary); color: var(--color-primary-text); }
+
+.crop-mgmt-body {
+  padding: var(--space-4) var(--space-5);
+}
+.mgmt-section { margin-bottom: var(--space-4); }
+.mgmt-section:last-child { margin-bottom: 0; }
+.mgmt-label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.mgmt-content { font-size: var(--text-sm); line-height: 1.6; }
+.mgmt-timeline {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+.timeline-item {
+  font-size: var(--text-xs);
+  padding: 3px 10px;
+  border-radius: var(--radius-full, 9999px);
+  background: var(--color-surface-offset);
+  border: 1px solid var(--color-border);
+}
+.timeline-item.sow { background: var(--color-sow-light); border-color: var(--color-sow); color: var(--color-sow); }
+.timeline-item.harvest { background: var(--color-harvest-light); border-color: var(--color-harvest); color: var(--color-harvest); }
+
+/* ===== Responsive ===== */
+@media (max-width: 640px) {
+  html { scroll-padding-top: 72px; }
+  body { overflow-x: hidden; }
+
+  .header-inner {
+    min-height: 64px;
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+  }
+  .logo { min-width: 0; gap: var(--space-2); }
+  .logo-icon { width: 36px; height: 36px; font-size: 1.2rem; }
+  .logo-text { min-width: 0; }
+  .logo-text h1,
+  .logo-text p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .logo-text p { display: none; }
+  .theme-toggle { width: 44px; height: 44px; }
+
+  .main-container { width: 100%; padding: var(--space-3); }
+  .section-card {
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+    border-radius: var(--radius-md);
+  }
+  .section-title { line-height: 1.35; }
+  .section-subtitle { margin-bottom: var(--space-4); line-height: 1.5; }
+  .current-week-display { display: none; }
+
+  .category-tabs,
+  .view-tabs,
+  .cal-season-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .category-tabs::-webkit-scrollbar,
+  .view-tabs::-webkit-scrollbar,
+  .cal-season-filter::-webkit-scrollbar { display: none; }
+  .category-tabs { margin-inline: calc(var(--space-4) * -1); padding-inline: var(--space-4); }
+  .cat-tab,
+  .view-tab,
+  .season-btn { min-height: 44px; flex: 0 0 auto; }
+
+  .crop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .crop-chip { min-width: 0; min-height: 52px; padding: var(--space-2) var(--space-3); }
+  .selection-summary { padding: var(--space-3); overflow-wrap: anywhere; }
+  .clear-btn { min-height: 44px; margin-left: var(--space-2); padding-inline: var(--space-2); }
+
+  .view-tabs {
+    position: sticky;
+    top: 64px;
+    z-index: 90;
+    margin-inline: calc(var(--space-3) * -1);
+    margin-bottom: var(--space-4);
+    padding-inline: var(--space-3);
+    background: var(--color-bg);
+  }
+  .view-tab { padding: var(--space-3); }
+
+  .alert-card { padding: var(--space-3); gap: var(--space-3); }
+  .alert-icon { width: 40px; height: 40px; }
+  .alert-title { line-height: 1.4; }
+
+  .calendar-controls { margin-bottom: var(--space-3); }
+  .cal-season-filter { width: 100%; }
+  .calendar-table-wrap { overflow: visible; border: 0; background: transparent; }
+  .calendar-table { min-width: 0; display: grid; gap: var(--space-2); }
+  .cal-row {
+    grid-template-columns: 64px minmax(0, 1fr);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+  .cal-week-label { padding: var(--space-2); }
+  .cal-week-tasks { min-width: 0; padding: var(--space-2); align-items: flex-start; }
+  .cal-task-chip { max-width: 100%; white-space: normal; line-height: 1.35; }
+
+  .season-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .season-header,
+  .checklist { padding-inline: var(--space-4); }
+  .checklist-item { min-height: 48px; }
+  .checklist-checkbox { width: 22px; height: 22px; }
+
+  .crop-mgmt-header,
+  .crop-mgmt-body { padding: var(--space-4); }
+  .mgmt-content,
+  .checklist-text,
+  .alert-desc { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 360px) {
+  .main-container { padding: var(--space-2); }
+  .section-card { padding: var(--space-3); }
+  .crop-grid { grid-template-columns: minmax(0, 1fr); }
+  .alert-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); }
+}
+
+/* Print only the crop card selected with its print button. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body.printing-crop { background: #fff !important; }
+  body.printing-crop > * { display: none !important; }
+  body.printing-crop .main-container,
+  body.printing-crop #contentArea,
+  body.printing-crop .crop-mgmt-grid,
+  body.printing-crop .crop-mgmt-card.print-target { display: block !important; }
+  body.printing-crop .main-container { max-width: none; padding: 0; }
+  body.printing-crop .crop-mgmt-card:not(.print-target) { display: none !important; }
+  body.printing-crop .crop-mgmt-card.print-target {
+    border: 1px solid #999;
+    border-radius: 0;
+    box-shadow: none;
+    color: #111;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body.printing-crop .crop-mgmt-header {
+    background: #eef5e9 !important;
+    color: #111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.printing-crop .crop-print-btn { display: none !important; }
+  body.printing-crop .mgmt-section,
+  body.printing-crop li { break-inside: avoid; page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🌱</div>
+      <div class="logo-text">
+        <h1>텃밭 관리 캘린더</h1>
+        <p>맞춤형 연간 작물 관리 가이드</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="current-week-display" id="currentWeekDisplay"></div>
+      <button class="theme-toggle" data-theme-toggle aria-label="다크 모드 전환">
+        <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="main-container">
+  <!-- Crop Selection -->
+  <section class="section-card">
+    <h2 class="section-title">작물 선택</h2>
+    <p class="section-subtitle">재배하려는 작물을 선택하면 맞춤형 관리 일정이 자동 생성됩니다 (중부·수도권 기준, 날씨에 따라 ±1~2주 조정)</p>
+    
+    <div class="category-tabs" id="categoryTabs">
+      <button class="cat-tab active" data-cat="all">전체</button>
+      <button class="cat-tab" data-cat="leaf">잎채소</button>
+      <button class="cat-tab" data-cat="fruit">열매채소</button>
+      <button class="cat-tab" data-cat="root">뿌리채소</button>
+      <button class="cat-tab" data-cat="herb">허브</button>
+      <button class="cat-tab" data-cat="flower">일년생 꽃</button>
+      <button class="cat-tab" data-cat="perennial">숙근·다년생</button>
+      <button class="cat-tab" data-cat="bulb">구근식물</button>
+      <button class="cat-tab" data-cat="shrub">관목·나무</button>
+    </div>
+    
+    <div class="crop-grid" id="cropGrid"></div>
+    
+    <div class="selection-summary" id="selectionSummary">
+      선택된 작물이 없습니다. 위에서 재배할 작물을 선택해 주세요.
+    </div>
+  </section>
+
+  <!-- View Tabs -->
+  <nav class="view-tabs" id="viewTabs">
+    <button class="view-tab active" data-view="alerts">📢 이번 주 알림</button>
+    <button class="view-tab" data-view="calendar">📅 연간 주간 캘린더</button>
+    <button class="view-tab" data-view="checklist">✅ 계절별 체크리스트</button>
+    <button class="view-tab" data-view="crops">📋 작물별 관리표</button>
+  </nav>
+
+  <!-- Content Area -->
+  <div id="contentArea"></div>
+</main>
+
+<script src="app.js"></script>
+<script data-pplx-inline-edit>
+(function () {
+  if (window === window.top) return;
+
+  const allowedParentOrigins = ["https://www.perplexity.ai","https://perplexity.ai","https://testing.perplexity.ai","https://staging.perplexity.ai","https://*.preview.i.perplexity.ai","http://perplexity.localhost","http://localhost:1420","http://127.0.0.1:1420","http://localhost:3000","http://127.0.0.1:3000","http://localhost:5173","http://127.0.0.1:5173"];
+  const MAX_FONT_BYTES = 500 * 1024;
+  const MAX_TOTAL_FONT_BYTES = 2 * 1024 * 1024;
+  let scrollForwarding = false;
+  let scrollRaf = 0;
+  let trustedTopOrigin = null;
+
+  // Allow entries like "https://*.preview.i.perplexity.ai" — the wildcard
+  // matches a single DNS label (no dots), so "https://*.foo" cannot stretch
+  // across multiple labels.
+  function matchesAllowedOrigin(origin) {
+    if (!origin) return false;
+    for (const entry of allowedParentOrigins) {
+      if (!entry.includes("*")) {
+        if (entry === origin) return true;
+        continue;
+      }
+      const pattern = new RegExp(
+        "^" +
+          entry.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^.]+") +
+          "$",
+      );
+      if (pattern.test(origin)) return true;
+    }
+    return false;
+  }
+
+  // Trust decision: when the sender is same-origin-visible (event.origin is a
+  // real origin like https://www.perplexity.ai) we trust event.origin directly.
+  // When event.origin is "null" (opaque broker srcdoc), we fall back to the
+  // broker's stamped `parentOrigin` to identify the top window. The fallback
+  // is claim-only — we rely on the browser's native `targetOrigin` enforcement
+  // on the response path (see postToTrustedTop) to ensure replies can't be
+  // delivered to anyone but the actual top window of that claimed origin.
+  function getTrustedParentOrigin(event) {
+    const forwardedParentOrigin =
+      typeof event.data.parentOrigin === "string" ? event.data.parentOrigin : null;
+    const parentOrigin = event.origin === "null" ? forwardedParentOrigin : event.origin;
+    return matchesAllowedOrigin(parentOrigin) ? parentOrigin : null;
+  }
+
+  // All responses go to window.top with targetOrigin = the allowlisted origin.
+  // An attacker that iframes us inside their own null-origin broker can claim
+  // any parentOrigin they like, but the browser will drop the reply whenever
+  // the real top's origin doesn't match — so the screenshot never leaves.
+  function postToTrustedTop(message) {
+    if (!trustedTopOrigin) return;
+    try {
+      window.top.postMessage(message, trustedTopOrigin);
+    } catch (_error) {}
+  }
+
+  function inlineAll(original, clone) {
+    if (original.nodeType !== 1 || clone.nodeType !== 1) return;
+
+    try {
+      const computedStyle = getComputedStyle(original);
+      // cssText on a computed style is the serialized declaration in modern
+      // Chromium/Safari — a single read beats enumerating ~400 longhand
+      // properties. Firefox returns "" here, so we fall back on empty.
+      const serialized = computedStyle.cssText;
+      if (serialized) {
+        clone.style.cssText = serialized;
+      } else {
+        const parts = new Array(computedStyle.length);
+        for (let index = 0; index < computedStyle.length; index += 1) {
+          const property = computedStyle[index];
+          parts[index] = `${property}:${computedStyle.getPropertyValue(property)};`;
+        }
+        clone.style.cssText = parts.join("");
+      }
+    } catch (_error) {}
+
+    const originalChildren = original.children;
+    const clonedChildren = clone.children;
+    for (
+      let index = 0;
+      index < originalChildren.length && index < clonedChildren.length;
+      index += 1
+    ) {
+      inlineAll(originalChildren[index], clonedChildren[index]);
+    }
+  }
+
+  function extractFontUrl(srcValue) {
+    const matches = [
+      ...srcValue.matchAll(
+        /url\(["']?([^"')]+)["']?\)(?:\s*format\(["']?([^"')]+)["']?\))?/gi,
+      ),
+    ];
+    if (matches.length === 0) return null;
+    const woff2 = matches.find((m) => m[2] && m[2].toLowerCase().includes("woff2"));
+    if (woff2) return woff2[1];
+    const woff = matches.find((m) => m[2] && m[2].toLowerCase().includes("woff"));
+    if (woff) return woff[1];
+    return matches[0][1];
+  }
+
+  // Cache resolved font URL -> data URI across captures. Fonts on a page
+  // essentially never change, and a batch run emits multiple captures back to
+  // back — without this we'd refetch + re-base64 every time.
+  const fontDataUriCache = new Map();
+  const SRC_DECLARATION_RE = /src\s*:\s*[^;}]+/i;
+
+  async function fetchAsDataUri(url) {
+    if (fontDataUriCache.has(url)) return fontDataUriCache.get(url);
+    let dataUri = null;
+    try {
+      const response = await fetch(url, { mode: "cors", credentials: "omit" });
+      if (response.ok) {
+        const blob = await response.blob();
+        if (blob.size <= MAX_FONT_BYTES) {
+          dataUri = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () =>
+              resolve(typeof reader.result === "string" ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+          });
+        }
+      }
+    } catch (_error) {
+      dataUri = null;
+    }
+    fontDataUriCache.set(url, dataUri);
+    return dataUri;
+  }
+
+  function collectFontFaceRuleTexts() {
+    const rules = [];
+    for (const sheet of document.styleSheets) {
+      let cssRules;
+      try {
+        cssRules = sheet.cssRules;
+      } catch (_error) {
+        continue;
+      }
+      if (!cssRules) continue;
+      for (const rule of cssRules) {
+        const cssText = rule.cssText || "";
+        if (cssText.startsWith("@font-face")) rules.push(cssText);
+      }
+    }
+    return rules;
+  }
+
+  async function buildInlinedFontCss() {
+    const ruleTexts = collectFontFaceRuleTexts();
+    if (ruleTexts.length === 0) return null;
+
+    const resolved = ruleTexts.map((cssText) => {
+      if (!SRC_DECLARATION_RE.test(cssText)) return null;
+      const srcMatch = cssText.match(/src\s*:\s*([^;}]+)[;}]/i);
+      if (!srcMatch) return null;
+      const url = extractFontUrl(srcMatch[1]);
+      if (!url) return null;
+      try {
+        return { cssText, url: new URL(url, document.baseURI).href };
+      } catch (_error) {
+        return null;
+      }
+    });
+
+    const dataUris = await Promise.all(
+      resolved.map((entry) => (entry ? fetchAsDataUri(entry.url) : Promise.resolve(null))),
+    );
+
+    const inlined = [];
+    let totalBytes = 0;
+    for (let index = 0; index < resolved.length; index += 1) {
+      const entry = resolved[index];
+      const dataUri = dataUris[index];
+      if (!entry || !dataUri) continue;
+      const approxBytes = dataUri.length * 0.75;
+      if (totalBytes + approxBytes > MAX_TOTAL_FONT_BYTES) break;
+      totalBytes += approxBytes;
+      inlined.push(entry.cssText.replace(SRC_DECLARATION_RE, `src: url("${dataUri}")`));
+    }
+    return inlined.length > 0 ? inlined.join("\n") : null;
+  }
+
+  function stripExternal(clone) {
+    const images = clone.querySelectorAll("img");
+    for (let index = 0; index < images.length; index += 1) {
+      const src = images[index].getAttribute("src");
+      if (src && !src.startsWith("data:")) images[index].removeAttribute("src");
+    }
+
+    const elements = clone.querySelectorAll("*");
+    for (let index = 0; index < elements.length; index += 1) {
+      const style = elements[index].style.cssText;
+      if (style && style.includes("url(")) {
+        elements[index].style.cssText = style.replace(
+          /url\(["']?(?!data:)[^)"']*["']?\)/gi,
+          "none",
+        );
+      }
+    }
+  }
+
+  function emitScroll() {
+    scrollRaf = 0;
+    if (!scrollForwarding) return;
+    postToTrustedTop({
+      type: "INLINE_EDIT_SCROLL",
+      scrollX: window.scrollX,
+      scrollY: window.scrollY,
+    });
+  }
+
+  window.addEventListener(
+    "scroll",
+    function () {
+      if (!scrollForwarding || scrollRaf) return;
+      scrollRaf = requestAnimationFrame(emitScroll);
+    },
+    { passive: true, capture: true },
+  );
+
+  async function handleCaptureRequest(event) {
+    const requestId = event.data.requestId;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    function postResult(dataUrl) {
+      postToTrustedTop({
+        type: "INLINE_EDIT_SCREENSHOT_RESULT",
+        requestId,
+        dataUrl,
+        scrollX,
+        scrollY,
+      });
+    }
+
+    try {
+      // Wait for any pending web fonts to resolve so both inline metrics and
+      // the @font-face inlining below see the same loaded faces.
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (_error) {}
+      }
+
+      const clone = document.documentElement.cloneNode(true);
+      inlineAll(document.documentElement, clone);
+
+      const removedNodes = clone.querySelectorAll("script,link[rel=\"stylesheet\"],style");
+      for (let index = 0; index < removedNodes.length; index += 1) {
+        removedNodes[index].remove();
+      }
+
+      stripExternal(clone);
+
+      // Re-embed web fonts as data-URI @font-face rules so the SVG rasterizer
+      // can resolve them — external font URLs aren't fetched during
+      // foreignObject rendering, which would otherwise force a fallback face
+      // and change text metrics.
+      const inlinedFontCss = await buildInlinedFontCss();
+      if (inlinedFontCss) {
+        const styleEl = document.createElement("style");
+        styleEl.textContent = inlinedFontCss;
+        const head = clone.querySelector("head");
+        if (head) head.appendChild(styleEl);
+        else clone.insertBefore(styleEl, clone.firstChild);
+      }
+
+      const html = new XMLSerializer().serializeToString(clone);
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+        '<foreignObject width="100%" height="100%">' +
+        `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;overflow:hidden">` +
+        `<div style="position:relative;left:-${scrollX}px;top:-${scrollY}px">` +
+        html +
+        "</div></div></foreignObject></svg>";
+      const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      const image = new Image();
+      image.onload = function () {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(image, 0, 0);
+        postResult(canvas.toDataURL("image/png"));
+      };
+      image.onerror = function () {
+        postResult(null);
+      };
+      image.src = svgUrl;
+    } catch (_error) {
+      postResult(null);
+    }
+  }
+
+  window.addEventListener("message", function (event) {
+    if (!event.data) return;
+    // Only accept messages from the direct parent frame. Blocks sibling /
+    // unrelated-window postMessage senders that could otherwise reach us.
+    if (event.source !== window.parent) return;
+
+    const trustedParentOrigin = getTrustedParentOrigin(event);
+    if (!trustedParentOrigin) return;
+    trustedTopOrigin = trustedParentOrigin;
+
+    if (event.data.type === "INLINE_EDIT_SCROLL_START") {
+      scrollForwarding = true;
+      emitScroll();
+      return;
+    }
+
+    if (event.data.type === "INLINE_EDIT_SCROLL_STOP") {
+      scrollForwarding = false;
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      scrollRaf = 0;
+      return;
+    }
+
+    if (event.data.type !== "INLINE_EDIT_CAPTURE_REQUEST") return;
+
+    handleCaptureRequest(event);
+  });
+})();
+
+
+</script></body>
+</html>
