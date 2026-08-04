@@ -2890,8 +2890,8 @@ let selectedCrops = new Set();
 let currentCategory = 'all';
 let currentView = 'alerts';
 let cropSearchQuery = '';
-let cropListExpanded = false;
 const CROP_PREVIEW_LIMIT = 5;
+let visibleCropCount = CROP_PREVIEW_LIMIT;
 
 // ===== Init =====
 function init() {
@@ -2919,7 +2919,7 @@ function init() {
   const cropSearchInput = document.getElementById('cropSearchInput');
   cropSearchInput.addEventListener('input', (event) => {
     cropSearchQuery = event.target.value.trim().toLocaleLowerCase('ko-KR');
-    cropListExpanded = false;
+    visibleCropCount = CROP_PREVIEW_LIMIT;
     renderCropGrid();
   });
 
@@ -2929,7 +2929,7 @@ function init() {
       document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       currentCategory = tab.dataset.cat;
-      cropListExpanded = false;
+      visibleCropCount = CROP_PREVIEW_LIMIT;
       renderCropGrid();
     });
   });
@@ -2970,9 +2970,7 @@ function renderCropGrid() {
     );
   }
 
-  const visibleCrops = cropListExpanded
-    ? crops
-    : crops.slice(0, CROP_PREVIEW_LIMIT);
+  const visibleCrops = crops.slice(0, visibleCropCount);
 
   grid.innerHTML = visibleCrops.length > 0 ? visibleCrops.map(crop => `
     <div class="crop-chip ${selectedCrops.has(crop.id) ? 'selected' : ''}" data-crop="${crop.id}" role="button" tabindex="0">
@@ -2983,19 +2981,36 @@ function renderCropGrid() {
     <div class="crop-grid-empty">검색 결과가 없습니다.</div>
   `;
 
-  if (crops.length > CROP_PREVIEW_LIMIT) {
-    const hiddenCount = crops.length - CROP_PREVIEW_LIMIT;
-    actions.innerHTML = `
-      <button class="crop-more-btn" type="button" aria-expanded="${cropListExpanded}">
-        ${cropListExpanded ? '접기' : `더보기 (${hiddenCount}개)`}
+  const shownCount = Math.min(visibleCropCount, crops.length);
+  const remainingCount = crops.length - shownCount;
+  const nextCount = Math.min(CROP_PREVIEW_LIMIT, remainingCount);
+
+  actions.innerHTML = `
+    ${remainingCount > 0 ? `
+      <button class="crop-more-btn" type="button">
+        ${nextCount}개 더보기 (${shownCount}/${crops.length})
       </button>
-    `;
-    actions.querySelector('.crop-more-btn').addEventListener('click', () => {
-      cropListExpanded = !cropListExpanded;
+    ` : ''}
+    ${shownCount > CROP_PREVIEW_LIMIT ? `
+      <button class="crop-collapse-btn" type="button">처음 5개만 보기</button>
+    ` : ''}
+  `;
+
+  const moreButton = actions.querySelector('.crop-more-btn');
+  if (moreButton) {
+    moreButton.addEventListener('click', () => {
+      visibleCropCount += CROP_PREVIEW_LIMIT;
       renderCropGrid();
     });
-  } else {
-    actions.innerHTML = '';
+  }
+
+  const collapseButton = actions.querySelector('.crop-collapse-btn');
+  if (collapseButton) {
+    collapseButton.addEventListener('click', () => {
+      visibleCropCount = CROP_PREVIEW_LIMIT;
+      renderCropGrid();
+      document.getElementById('cropSearchInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   }
 
   grid.querySelectorAll('.crop-chip').forEach(chip => {
@@ -3427,24 +3442,63 @@ function printCropCard(cropId) {
   const card = document.querySelector(`.crop-mgmt-card[data-crop-id="${cropId}"]`);
   if (!card) return;
 
-  const previousPrintRoot = document.getElementById('cropPrintRoot');
-  if (previousPrintRoot) previousPrintRoot.remove();
-
-  const printRoot = document.createElement('div');
-  printRoot.id = 'cropPrintRoot';
   const printableCard = card.cloneNode(true);
   printableCard.querySelectorAll('.crop-print-btn').forEach(button => button.remove());
-  printRoot.appendChild(printableCard);
-  document.body.appendChild(printRoot);
+  const cropName = card.querySelector('.crop-mgmt-name')?.textContent.trim() || '작물';
+  const safeTitle = cropName.replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+  })[character]);
 
-  const cleanup = () => {
-    document.body.classList.remove('printing-crop');
-    printRoot.remove();
+  // A separate document is more reliable than hiding the current page on mobile print previews.
+  const printWindow = window.open('', '_blank', 'width=900,height=1000');
+  if (!printWindow) {
+    window.alert('인쇄 화면을 열 수 없습니다. 브라우저의 팝업 차단을 해제해 주세요.');
+    return;
+  }
+
+  const styleLinks = [...document.querySelectorAll('link[rel="stylesheet"]')]
+    .map(link => `<link rel="stylesheet" href="${link.href}">`)
+    .join('');
+  const documentStyles = [...document.querySelectorAll('style')]
+    .map(style => style.textContent)
+    .join('\n');
+
+  printWindow.document.open();
+  printWindow.document.write(`<!DOCTYPE html>
+    <html lang="ko" data-theme="light">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${safeTitle} 관리표</title>
+        ${styleLinks}
+        <style>
+          ${documentStyles}
+          @page { size: A4; margin: 12mm; }
+          html, body { background: #fff !important; color: #111 !important; }
+          body { min-height: 0; margin: 0; padding: 0; }
+          .print-page { width: 100%; max-width: 190mm; margin: 0 auto; }
+          .crop-mgmt-card { display: block !important; width: 100%; margin: 0; box-shadow: none; }
+          .crop-print-btn { display: none !important; }
+          .mgmt-section, li { break-inside: avoid; page-break-inside: avoid; }
+        </style>
+      </head>
+      <body>
+        <main class="print-page">${printableCard.outerHTML}</main>
+      </body>
+    </html>`);
+  printWindow.document.close();
+
+  const openPrintDialog = () => {
+    printWindow.focus();
+    printWindow.print();
   };
 
-  document.body.classList.add('printing-crop');
-  window.addEventListener('afterprint', cleanup, { once: true });
-  window.requestAnimationFrame(() => window.print());
+  printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
+  if (printWindow.document.readyState === 'complete') {
+    window.setTimeout(openPrintDialog, 300);
+  } else {
+    printWindow.addEventListener('load', () => window.setTimeout(openPrintDialog, 300), { once: true });
+  }
 }
 
 // Start

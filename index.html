@@ -338,7 +338,13 @@ input { font: inherit; color: inherit; }
   text-align: center;
   font-size: var(--text-sm);
 }
-.crop-list-actions { display: flex; justify-content: center; margin-top: var(--space-4); }
+.crop-list-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
 .crop-more-btn {
   min-width: 160px;
   min-height: 44px;
@@ -352,6 +358,15 @@ input { font: inherit; color: inherit; }
   transition: background var(--transition), color var(--transition);
 }
 .crop-more-btn:hover { background: var(--color-primary); color: var(--color-primary-text); }
+.crop-collapse-btn {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+}
+.crop-collapse-btn:hover { color: var(--color-primary); }
 
 .selection-summary {
   margin-top: var(--space-4);
@@ -813,36 +828,6 @@ input { font: inherit; color: inherit; }
   .alert-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); }
 }
 
-#cropPrintRoot { display: none; }
-
-/* Print only a cloned copy of the crop card selected by the user. */
-@media print {
-  @page { size: A4; margin: 12mm; }
-  body.printing-crop { background: #fff !important; }
-  body.printing-crop > *:not(#cropPrintRoot) { display: none !important; }
-  body.printing-crop #cropPrintRoot { display: block !important; }
-  body.printing-crop #cropPrintRoot .crop-mgmt-card {
-    display: block !important;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    border: 1px solid #999;
-    border-radius: 0;
-    box-shadow: none;
-    color: #111;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  body.printing-crop #cropPrintRoot .crop-mgmt-header {
-    background: #eef5e9 !important;
-    color: #111 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  body.printing-crop #cropPrintRoot .crop-print-btn { display: none !important; }
-  body.printing-crop #cropPrintRoot .mgmt-section,
-  body.printing-crop #cropPrintRoot li { break-inside: avoid; page-break-inside: avoid; }
-}
 </style>
 </head>
 <body>
